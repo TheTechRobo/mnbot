@@ -215,6 +215,16 @@
 	{% endif %}
 </section>
 
+<section id="relations" tabindex="-1">
+	<h3>Relations</h3>
+	<p>Show: </p>
+	<ul>
+		<li><a href="{{ url_for('page_parents', page_id = page.id) }}" target="relations-fr">parent pages</a></li>
+		<li><a href="{{ url_for('page_children', page_id = page.id) }}" target="relations-fr">child pages</a></li>
+	</ul>
+	<iframe name="relations-fr" height=0 style="width: 100%"></iframe>
+</section>
+
 <script>
 SHORTCUTS.d = "pagemeta";
 SHORTCUTS.r = "results";

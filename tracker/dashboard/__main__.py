@@ -380,6 +380,29 @@ async def job_pages(job_id, html):
     )
     return await pages_list(q, html, "pages_with_status.j2", volatile = False)
 
+@route_with_json("/page/<page_id>/parents")
+async def page_parents(page_id, html):
+    q = (
+        sqlalchemy.select(model.pages.c.page_id, model.pages.c.payload, sqlalchemy.func.uuid_extract_timestamp(model.pages.c.page_id).label("date"))
+        .select_from(model.relations)
+        .where(model.relations.c.page_id == page_id)
+        .join(model.pages, model.pages.c.page_id == model.relations.c.parent_page)
+        .order_by(model.relations.c.relation_id.asc())
+    )
+    return await pages_list(q, html, "pages_with_date.j2", volatile = False)
+
+@route_with_json("/page/<page_id>/children")
+async def page_children(page_id, html):
+    q = (
+        sqlalchemy.select(model.relations.c.page_id, model.pages.c.payload, sqlalchemy.func.uuid_extract_timestamp(model.pages.c.page_id).label("date"))
+        .select_from(model.relations)
+        .where(model.relations.c.parent_page == page_id)
+        .where(model.relations.c.page_id != page_id)  # Ignore self-references
+        .join(model.pages, model.pages.c.page_id == model.relations.c.page_id)
+        .order_by(model.relations.c.relation_id.asc())
+    )
+    return await pages_list(q, html, "pages_with_date.j2", volatile = False)
+
 @route_with_json("/search")
 async def search_url(html):
     ssurt = request.args['ssurt']
