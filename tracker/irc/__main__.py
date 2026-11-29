@@ -554,11 +554,37 @@ async def page(self: Bot, user: User, ran, page_id, action, arg = None):
                 yield "Sorry, but only voiced users can update page metadata."
                 return
             if action == "status":
-                ns = model.PageStatus[arg.upper()]
-                q = sqlalchemy.update(model.pages).where(model.pages.c.page_id == page_id).values(status = ns)
-                await conn.execute(q)
+                arg = arg.upper()
+                if arg == "TODO":
+                    arg = "READY"
+                elif arg in ("DONE", "COMPLETED"):
+                    q = sqlalchemy.update(model.pages).where(model.pages.c.page_id == page_id).values(status = model.PageStatus.READY, attempts_remaining = 0).returning(model.pages.c.job_id)
+                    res = await conn.execute(q)
+                    job_id = res.scalar_one_or_none()
+                    if not job_id:
+                        raise CustomMessageException(f"Could not find any page by the ID '{page_id}'.")
+                    yield f"Updated page {page_id} to status READY and attempts_remaining 0."
+                    await queue.update_job_status(job_id)
+                    await conn.commit()
+                    return
+                try:
+                    ns = model.PageStatus[arg]
+                except KeyError:
+                    raise CustomMessageException("Unknown enum value!")
+                q = sqlalchemy.update(model.pages).where(model.pages.c.page_id == page_id).returning(sqlalchemy.text("OLD.status"), model.pages.c.job_id).values(status = ns)
+                res = await conn.execute(q)
+                row = res.one_or_none()
+                if row is None:
+                    raise CustomMessageException(f"Could not find any page by the ID '{page_id}'.")
+                await queue.update_job_status(row[1])
                 await conn.commit()
-                yield f"Updated {page_id} to status {ns.name}."
+                if ns.name == model.PageStatus[row[0]].name:
+                    message = f"Page {page_id} already has the status {ns.name}."
+                else:
+                    message = f"Updated {page_id} to status {ns.name}."
+                if ns.name == "READY":
+                    message += f" To set a new attempts_remaining value, use !page {page_id} tries VALUE."
+                yield message
             elif action == "tries":
                 try:
                     nt = int(arg)
