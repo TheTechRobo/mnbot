@@ -681,7 +681,7 @@ class Connection:
                 .where(model.attempts.c.job_id == job_id)
                 .where(model.attempts.c.finished_at != None)
                 .join(model.pages, model.pages.c.page_id == model.attempts.c.page_id)
-                .order_by(model.attempts.c.finished_at.desc())
+                .order_by(model.attempts.c.finished_at.desc().nulls_last())
                 .limit(max_finished_pages)
             )
             results = await self.conn.execute(q1)
