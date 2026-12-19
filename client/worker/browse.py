@@ -163,7 +163,7 @@ class Brozzler:
         self._wait_for(
             lambda : self.browser.websock_thread.received_result(msg_id),
             timeout,
-            "CDP result"
+            f"result from CDP command {method}"
         )
         message = self.browser.websock_thread.pop_result(msg_id)
         m = repr(message)
